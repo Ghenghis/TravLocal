@@ -97,7 +97,7 @@ jobs:
         run: ./vendor/bin/phpunit tests/Integration/
 
       - name: Upload Coverage to Codecov
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v5
         with:
           file: ./coverage.xml
           flags: unittests
