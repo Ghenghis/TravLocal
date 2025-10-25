@@ -165,15 +165,20 @@ def main():
     token = os.getenv('GITHUB_TOKEN')
     
     if not token:
-        # Try to read from .env.local
+        # Try to read from .github_token file (created by test script)
         try:
-            with open('.env.local', 'r') as f:
-                for line in f:
-                    if line.startswith('GITHUB_TOKEN='):
-                        token = line.split('=', 1)[1].strip()
-                        break
+            with open('.github_token', 'r') as f:
+                token = f.read().strip()
         except FileNotFoundError:
-            pass
+            # Try to read from .env.local
+            try:
+                with open('.env.local', 'r') as f:
+                    for line in f:
+                        if line.startswith('GITHUB_TOKEN='):
+                            token = line.split('=', 1)[1].strip()
+                            break
+            except FileNotFoundError:
+                pass
     
     if not token:
         print("❌ GitHub token not found. Set GITHUB_TOKEN environment variable or add to .env.local")
