@@ -14,8 +14,14 @@ from datetime import datetime
 class GitHubRepoCreator:
     def __init__(self, token):
         self.token = token
+        # Try both classic and PAT token formats
+        if token.startswith('github_pat_'):
+            auth_header = f'Bearer {token}'
+        else:
+            auth_header = f'token {token}'
+            
         self.headers = {
-            'Authorization': f'token {token}',
+            'Authorization': auth_header,
             'Accept': 'application/vnd.github.v3+json',
             'User-Agent': 'TravianZ1-Setup-Script'
         }
