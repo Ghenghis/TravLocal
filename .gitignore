@@ -10,6 +10,10 @@
 .env.staging
 *.env.backup
 
+# GitHub tokens and secrets
+.github_token
+*.token
+
 # Logs and Runtime Data
 # ---------------------
 logs/*.log
