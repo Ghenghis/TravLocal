@@ -6,12 +6,12 @@ Test GitHub tokens to find a working one
 import requests
 import json
 
-# Tokens from .env.local
+# Tokens from .env.local - PLACEHOLDER VALUES
 tokens = [
-    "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",  # GITHUB_TOKEN (old)
-    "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",  # GITHUB_PAT_1 (old)
-    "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",   # GITHUB_PAT_2 (old)
-    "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"    # GITHUB_PAT_NEW (updated)
+    "GITHUB_TOKEN_PLACEHOLDER",  # GITHUB_TOKEN (replace with actual token)
+    "GITHUB_PAT_1_PLACEHOLDER",  # GITHUB_PAT_1 (replace with actual token)
+    "GITHUB_PAT_2_PLACEHOLDER",  # GITHUB_PAT_2 (replace with actual token)
+    "GITHUB_PAT_NEW_PLACEHOLDER" # GITHUB_PAT_NEW (replace with actual token)
 ]
 
 def test_token(token):
