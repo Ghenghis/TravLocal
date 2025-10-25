@@ -1,0 +1,24 @@
+# TravianZ1 Code Owners
+# These owners will be requested for review when someone opens a pull request.
+
+# Global owners
+* @Ghenghis
+
+# Security-related files
+/Security/ @Ghenghis
+/.github/ @Ghenghis
+/docker/ @Ghenghis
+/scripts/ @Ghenghis
+
+# Core game engine
+/GameEngine/ @Ghenghis
+
+# Documentation
+/docs/ @Ghenghis
+*.md @Ghenghis
+
+# Configuration files
+*.yml @Ghenghis
+*.yaml @Ghenghis
+*.json @Ghenghis
+.env* @Ghenghis

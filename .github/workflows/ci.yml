@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  php-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, gd, mysqli, zip
+      - run: composer install --no-interaction --prefer-dist
+      - run: php -v
+      - run: vendor/bin/phpcs -q
+      - run: vendor/bin/phpstan analyse
+
+      - name: Bring up Docker stack for E2E
+        run: |
+          docker compose up -d --build
+          ./scripts/wait-for-http.sh http://localhost:8080 90
+
+      - name: PHPUnit Feature (E2E)
+        env:
+          BASE_URL: http://localhost:8080
+        run: ./vendor/bin/phpunit --testsuite Feature --colors=always

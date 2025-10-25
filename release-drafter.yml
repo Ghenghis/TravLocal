@@ -1,0 +1,22 @@
+name-template: 'v$NEXT_MAJOR_VERSION.$NEXT_MINOR_VERSION.$NEXT_PATCH_VERSION'
+tag-template: 'v$NEXT_MAJOR_VERSION.$NEXT_MINOR_VERSION.$NEXT_PATCH_VERSION'
+categories:
+  - title: 🚀 Features
+    labels: [enhancement, feature]
+  - title: 🐛 Fixes
+    labels: [bug, fix]
+  - title: 🧰 Maintenance
+    labels: [chore, docs, refactor]
+change-template: '- $TITLE (#$NUMBER) @$AUTHOR'
+change-title-escapes: '\<*_&' # prevent formatting issues
+version-resolver:
+  major:
+    labels: [major]
+  minor:
+    labels: [minor]
+  patch:
+    labels: [patch]
+  default: patch
+template: |
+  ## Changes
+  $CHANGES

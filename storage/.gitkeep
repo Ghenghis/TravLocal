@@ -1,0 +1,17 @@
+# Storage Directory
+
+This directory contains runtime storage for the application.
+
+## Directory Structure
+- `cache/` - Application cache files
+- `sessions/` - PHP session storage
+- `uploads/` - User uploaded files
+- `backups/` - Temporary backup files
+
+## Permissions
+Ensure web server has read/write access to all subdirectories.
+
+## Security
+- No executable files should be stored here
+- Implement proper access controls
+- Regular cleanup of temporary files

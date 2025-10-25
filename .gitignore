@@ -1,0 +1,152 @@
+# =============================================================================
+# TravianZ1 Enterprise .gitignore - 2025 Edition
+# =============================================================================
+
+# Environment Configuration
+# -------------------------
+.env
+.env.local
+.env.production
+.env.staging
+*.env.backup
+
+# Logs and Runtime Data
+# ---------------------
+logs/*.log
+logs/**/*.log
+storage/logs/*.log
+storage/cache/*
+storage/sessions/*
+storage/uploads/*
+storage/backups/*
+var/log/*
+!logs/.gitkeep
+!storage/.gitkeep
+
+# Temporary Files
+# ---------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and Editor Files
+# --------------------
+.idea/
+.vscode/
+.settings/
+.buildpath
+.project
+*.sublime-project
+*.sublime-workspace
+
+# Dependency Directories
+# ----------------------
+vendor/
+node_modules/
+bower_components/
+
+# Composer
+# --------
+composer.phar
+composer.lock
+
+# Build and Distribution
+# ----------------------
+build/
+dist/
+*.tar.gz
+*.zip
+
+# Database
+# --------
+*.sql
+*.sqlite
+*.db
+
+# Generated Files
+# ---------------
+GameEngine/config.php
+GameEngine/Prevention/*
+GameEngine/Notes/*
+Templates/text.tpl
+GameEngine/Admin/Mods/constant_format.tpl
+
+# Installation Markers
+# --------------------
+/installed_*/
+/var/installed
+install/installed.txt
+
+# Docker
+# ------
+.docker/
+docker-compose.override.yml
+
+# Testing
+# -------
+.phpunit.result.cache
+coverage/
+tests/_output/
+tests/_support/_generated/
+
+# Security
+# --------
+*.key
+*.pem
+*.crt
+*.p12
+secrets/
+
+# Monitoring and Metrics
+# ----------------------
+monitoring/data/
+monitoring/logs/
+
+# Backup Files
+# ------------
+*.backup
+*.bak
+*.old
+
+# OS Generated Files
+# ------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Windows
+# -------
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+# Linux
+# -----
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# Application Specific
+# --------------------
+# Keep essential directories but ignore their contents
+!config/.gitkeep
+!logs/.gitkeep
+!storage/.gitkeep
+!storage/cache/.gitkeep
+!storage/sessions/.gitkeep
+!storage/uploads/.gitkeep
+!storage/backups/.gitkeep

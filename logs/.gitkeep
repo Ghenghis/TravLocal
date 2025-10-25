@@ -1,0 +1,14 @@
+# Logs Directory
+
+This directory contains application logs. Log files are excluded from version control but the directory structure is preserved.
+
+## Log Categories
+- application.log - General application logs
+- error.log - Error and exception logs
+- security.log - Security-related events
+- performance.log - Performance metrics
+- audit.log - User activity audit trail
+
+## Log Rotation
+Logs are automatically rotated daily and compressed after 7 days.
+Old logs are retained for 30 days before deletion.

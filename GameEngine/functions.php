@@ -1,0 +1,39 @@
+<?php
+############################################################
+##                                                        ##
+##     Test functions so far mini template parser         ##
+##     Author : Advocaite                                 ##
+##     Project : TravianZ                                 ##
+##                                                        ##
+############################################################
+function addSub($subName, $sub)
+{
+	$GLOBALS['subs']["{".$subName."}"] = $sub;
+}
+
+function template($filepath, $subs)
+{
+	global $s;
+	if(file_exists($filepath))
+	{
+		$text = file_get_contents($filepath);
+	} else {
+		print "File '$filepath' not found";
+		return false;
+	}
+
+	foreach($subs as $sub => $repl)
+	{
+		$text = str_replace($sub, $repl, $text);
+	}
+
+	ob_start();
+		// Removed eval for security: render as literal with PHP tags stripped
+$text = preg_replace('/<\?(php|=)?|\?>/i','',$text);
+echo $text;
+		$text = ob_get_contents();
+	ob_end_clean();
+	return $text;
+}
+
+?>

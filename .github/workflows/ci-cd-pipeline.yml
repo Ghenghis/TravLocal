@@ -1,0 +1,300 @@
+name: TravianZ1 Enterprise CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * 1' # Weekly security scan
+
+env:
+  PHP_VERSION: '8.3'
+  NODE_VERSION: '18'
+
+jobs:
+  # Security and Code Quality Checks
+  security-scan:
+    name: Security & Quality Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, dom, filter, gd, json, zip
+          coverage: xdebug
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v3
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Dependencies
+        run: composer install --prefer-dist --no-progress --no-suggest
+
+      - name: Run Security Vulnerability Scan
+        run: composer audit
+
+      - name: PHP Code Style Check (PSR-12)
+        run: ./vendor/bin/phpcs --standard=PSR12 --ignore=vendor/ .
+
+      - name: Static Analysis (PHPStan)
+        run: ./vendor/bin/phpstan analyse --level=4 --no-progress GameEngine/ Admin/ Security/
+
+      - name: Security Test Suite
+        run: ./vendor/bin/phpunit tests/Unit/SecurityTest.php --coverage-text
+
+  # Unit and Integration Tests
+  test-suite:
+    name: Test Suite (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ['8.2', '8.3']
+    
+    services:
+      mysql:
+        image: mariadb:11
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: travianz_test
+          MYSQL_USER: travian
+          MYSQL_PASSWORD: travianpass
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, dom, filter, gd, json, zip
+          coverage: xdebug
+
+      - name: Install Dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Setup Test Environment
+        run: |
+          cp .env.example .env.testing
+          sed -i 's/DB_NAME=travianz/DB_NAME=travianz_test/' .env.testing
+          sed -i 's/DB_HOST=db/DB_HOST=127.0.0.1/' .env.testing
+
+      - name: Run Unit Tests
+        run: ./vendor/bin/phpunit tests/Unit/ --coverage-clover=coverage.xml
+
+      - name: Run Integration Tests
+        run: ./vendor/bin/phpunit tests/Integration/
+
+      - name: Upload Coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage.xml
+          flags: unittests
+          name: codecov-umbrella
+
+  # Docker Build and Test
+  docker-build:
+    name: Docker Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Images
+        run: |
+          docker compose build --no-cache
+          docker compose up -d
+
+      - name: Wait for Services
+        run: |
+          sleep 30
+          docker compose ps
+
+      - name: Test Application Health
+        run: |
+          curl -f http://localhost:8080 || exit 1
+          docker compose exec -T web php -v
+
+      - name: Run E2E Tests in Docker
+        run: |
+          docker compose exec -T web ./vendor/bin/phpunit tests/Feature/
+
+      - name: Cleanup
+        run: docker compose down -v
+
+  # Performance Testing
+  performance-test:
+    name: Performance Testing
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Environment
+        run: |
+          docker compose up -d
+          sleep 30
+
+      - name: Install k6
+        run: |
+          sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+
+      - name: Run Performance Tests
+        run: |
+          k6 run --vus 10 --duration 2m tests/Performance/load-test.js
+
+      - name: Cleanup
+        run: docker compose down -v
+
+  # Security Scanning with CodeQL
+  codeql-analysis:
+    name: CodeQL Security Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v2
+        with:
+          languages: php, javascript
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v2
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v2
+
+  # Deployment (Production)
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [security-scan, test-suite, docker-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push Production Image
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg PHP_MODE=production \
+            --build-arg CSP_MODE=enforced \
+            --tag ghcr.io/${{ github.repository }}:latest \
+            --tag ghcr.io/${{ github.repository }}:${{ github.sha }} \
+            --push .
+
+      - name: Deploy to Production Server
+        run: |
+          echo "Production deployment would happen here"
+          echo "Image: ghcr.io/${{ github.repository }}:${{ github.sha }}"
+
+  # Dependency Updates
+  dependency-update:
+    name: Dependency Security Updates
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+
+      - name: Update Composer Dependencies
+        run: |
+          composer update --with-all-dependencies
+          composer audit
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'chore: update dependencies for security patches'
+          title: 'Automated Dependency Security Updates'
+          body: |
+            This PR contains automated security updates for project dependencies.
+            
+            Please review the changes and ensure all tests pass before merging.
+          branch: automated-dependency-updates
+          delete-branch: true
+
+  # Release Management
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: [security-scan, test-suite, docker-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Generate Release Notes
+        id: release_notes
+        run: |
+          echo "## What's Changed" > release_notes.md
+          git log --pretty=format:"- %s" $(git describe --tags --abbrev=0 HEAD^)..HEAD >> release_notes.md
+
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: TravianZ1 Enterprise ${{ github.ref }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
+
+# Notification on failure
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [security-scan, test-suite, docker-build]
+    if: failure()
+    
+    steps:
+      - name: Notify Team
+        run: |
+          echo "CI/CD Pipeline failed for commit ${{ github.sha }}"
+          echo "Please check the logs and fix the issues."
